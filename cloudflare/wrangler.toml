@@ -1,0 +1,17 @@
+name = "bortvpn-auth"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+
+# 1) wrangler d1 create bortvpn-users   -> paste the database_id it prints
+# 2) wrangler d1 execute bortvpn-users --remote --file=./schema.sql
+# 3) wrangler secret put SS_PASSWORD          (from server/install-de.sh output)
+#    wrangler secret put ADMIN_TOKEN          (long random string, keep it secret)
+# 4) wrangler deploy
+# 5) Cloudflare dashboard -> Workers -> bortvpn-auth -> Domains & Routes:
+#    add route auth.bortmc.de (orange cloud / proxied is correct HERE,
+#    unlike de.bortmc.de which must stay DNS-only)
+
+[[d1_databases]]
+binding = "DB"
+database_name = "bortvpn-users"
+database_id = "REPLACE_WITH_YOUR_D1_ID"
