@@ -257,7 +257,32 @@ class BortEngine:
         self._proc: subprocess.Popen | None = None
         self._pid: int | None = None
         self._apps: list[str] = []
+        self.ensure_bundled_defaults()
         self._account: dict | None = self._load_account()
+
+    def ensure_bundled_defaults(self) -> None:
+        """First-run setup for shipped builds: if the bundle carries a
+        defaults/ folder (login_codes.json / account.json /
+        login_endpoint.json), copy missing files into the data dir.
+        Existing user files are never overwritten. Public releases ship
+        no defaults/ (no embedded credentials); private friend builds
+        can include them for a zero-config double-click start."""
+        here = Path(__file__).resolve().parent
+        candidates = [here / "defaults"]
+        meipass = getattr(sys, "_MEIPASS", None)
+        if meipass:
+            candidates.append(Path(meipass) / "defaults")
+        if getattr(sys, "frozen", False):
+            candidates.append(Path(sys.executable).resolve().parent / "defaults")
+            candidates.append(Path(sys.executable).resolve().parent
+                              / "_internal" / "defaults")
+        src = next((c for c in candidates if c.is_dir()), None)
+        if src is None:
+            return
+        for name in ("login_codes.json", "account.json", "login_endpoint.json"):
+            dst = self.dir / name
+            if not dst.exists() and (src / name).is_file():
+                shutil.copyfile(src / name, dst)
 
     # -- core binary ------------------------------------------------------
     def core_path(self) -> str | None:
